@@ -11,8 +11,6 @@ namespace ParameterIDs
     inline const juce::ParameterID stopThresholdDb  { "stopThresholdDb", 1 };
     inline const juce::ParameterID preRollMs        { "preRollMs", 1 };
     inline const juce::ParameterID stopHoldMs       { "stopHoldMs", 1 };
-    inline const juce::ParameterID loopGainDb       { "loopGainDb", 1 };
-    inline const juce::ParameterID inputThru        { "inputThru", 1 };
 }
 
 inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
@@ -50,18 +48,6 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         stopHoldRange,
         500.0f,
         juce::AudioParameterFloatAttributes().withLabel("ms")));
-
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-        ParameterIDs::loopGainDb,
-        "Loop Level",
-        juce::NormalisableRange<float>(-60.0f, 6.0f, 0.1f),
-        0.0f,
-        juce::AudioParameterFloatAttributes().withLabel("dB")));
-
-    params.push_back(std::make_unique<juce::AudioParameterBool>(
-        ParameterIDs::inputThru,
-        "Input Thru",
-        false));
 
     return { params.begin(), params.end() };
 }

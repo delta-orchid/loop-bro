@@ -58,6 +58,8 @@ target_sources(LoopBro PRIVATE
     src/plugin/PluginProcessor.cpp
     src/plugin/PluginProcessor.h
     src/plugin/PluginParameters.h
+    src/plugin/DirectInputCapture.cpp
+    src/plugin/DirectInputCapture.h
     src/plugin/OscBridge.cpp
     src/plugin/OscBridge.h
     src/ui/PluginEditor.cpp
@@ -92,6 +94,7 @@ enable_testing()
 
 add_executable(LoopBroTests
     tests/LoopBroTests.cpp
+    src/plugin/DirectInputCapture.cpp
     src/plugin/OscBridge.cpp
     src/plugin/PluginProcessor.cpp
     src/ui/PluginEditor.cpp

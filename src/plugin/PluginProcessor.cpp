@@ -9,14 +9,13 @@ LoopBroAudioProcessor::LoopBroAudioProcessor()
     : AudioProcessor(BusesProperties()
                      .withInput("Input", juce::AudioChannelSet::stereo(), true)
                      .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "Parameters", createParameterLayout())
+      apvts(*this, nullptr, "Parameters", createParameterLayout()),
+      directInputCapture(captureEngine, [this] { return readCurrentCaptureSettings(); })
 {
     startThresholdParam = apvts.getRawParameterValue(ParameterIDs::startThresholdDb.getParamID());
     stopThresholdParam  = apvts.getRawParameterValue(ParameterIDs::stopThresholdDb.getParamID());
     preRollParam        = apvts.getRawParameterValue(ParameterIDs::preRollMs.getParamID());
     stopHoldParam       = apvts.getRawParameterValue(ParameterIDs::stopHoldMs.getParamID());
-    loopGainParam       = apvts.getRawParameterValue(ParameterIDs::loopGainDb.getParamID());
-    inputThruParam      = apvts.getRawParameterValue(ParameterIDs::inputThru.getParamID());
 
     oscBridge = std::make_unique<OscBridge>(*this, captureEngine, apvts);
     oscBridge->start();
@@ -24,9 +23,20 @@ LoopBroAudioProcessor::LoopBroAudioProcessor()
 
 LoopBroAudioProcessor::~LoopBroAudioProcessor()
 {
+    directInputCapture.disable();
     if (oscBridge != nullptr)
         oscBridge->stop();
     oscBridge.reset();
+}
+
+CaptureSettings LoopBroAudioProcessor::readCurrentCaptureSettings() const noexcept
+{
+    CaptureSettings settings;
+    if (startThresholdParam != nullptr) settings.startThresholdDb = startThresholdParam->load();
+    if (stopThresholdParam != nullptr)  settings.stopThresholdDb  = stopThresholdParam->load();
+    if (preRollParam != nullptr)        settings.preRollMs        = preRollParam->load();
+    if (stopHoldParam != nullptr)       settings.stopHoldMs       = stopHoldParam->load();
+    return settings;
 }
 
 OscBridge* LoopBroAudioProcessor::getOscBridge() noexcept
@@ -109,18 +119,10 @@ void LoopBroAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
     const int maxChannels = std::max(getTotalNumInputChannels(), getTotalNumOutputChannels());
     const int channels = std::max(2, maxChannels);
 
-    captureEngine.prepare(sampleRate, samplesPerBlock, channels, 5.0f);
+    if (!directInputCapture.isActive())
+        captureEngine.prepare(sampleRate, samplesPerBlock, channels, 5.0f);
 
-    loopBuffer.setSize(channels, samplesPerBlock, false, true, true);
-
-    loopGainSmoother.reset(sampleRate, 0.02); // 20ms gain ramps
-    inputThruGainSmoother.reset(sampleRate, 0.02);
-
-    const float initialLoopGain = juce::Decibels::decibelsToGain(loopGainParam != nullptr ? loopGainParam->load() : 0.0f);
-    const float initialThruGain = (inputThruParam != nullptr && inputThruParam->load() > 0.5f) ? 1.0f : 0.0f;
-
-    loopGainSmoother.setCurrentAndTargetValue(initialLoopGain);
-    inputThruGainSmoother.setCurrentAndTargetValue(initialThruGain);
+    fallbackLoopBuffer.setSize(channels, samplesPerBlock, false, true, true);
 }
 
 void LoopBroAudioProcessor::releaseResources()
@@ -143,46 +145,21 @@ void LoopBroAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     for (int i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, numSamples);
 
-    // If mono input to stereo output, duplicate channel 0 to channel 1 before processing
+    // If mono input to stereo output, duplicate channel 0 to channel 1
     if (totalNumInputChannels == 1 && totalNumOutputChannels >= 2)
     {
         buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
     }
 
-    // Read parameter values
-    CaptureSettings settings;
-    if (startThresholdParam != nullptr) settings.startThresholdDb = startThresholdParam->load();
-    if (stopThresholdParam != nullptr)  settings.stopThresholdDb  = stopThresholdParam->load();
-    if (preRollParam != nullptr)        settings.preRollMs        = preRollParam->load();
-    if (stopHoldParam != nullptr)       settings.stopHoldMs       = stopHoldParam->load();
-
-    const float targetLoopGain = juce::Decibels::decibelsToGain(loopGainParam != nullptr ? loopGainParam->load() : 0.0f);
-    const float targetThruGain = (inputThruParam != nullptr && inputThruParam->load() > 0.5f) ? 1.0f : 0.0f;
-
-    loopGainSmoother.setTargetValue(targetLoopGain);
-    inputThruGainSmoother.setTargetValue(targetThruGain);
-
-    // Make sure loopBuffer matches size
-    if (loopBuffer.getNumSamples() < numSamples)
-        loopBuffer.setSize(std::max(2, totalNumOutputChannels), numSamples, false, false, true);
-
-    // Run DSP Capture Engine
-    captureEngine.processBlock(buffer, loopBuffer, settings);
-
-    // Process output mixing
-    const int numChannelsToProcess = std::min(totalNumOutputChannels, buffer.getNumChannels());
-
-    for (int i = 0; i < numSamples; ++i)
+    // When DirectInputCapture is active, CoreAudio feeds CaptureEngine directly so
+    // Loop Bro hears live input even when Ableton's track Monitor is set to Off.
+    // Track audio (e.g., Ableton clips playing on the track) passes through untouched.
+    if (!directInputCapture.isActive())
     {
-        const float thruGain = inputThruGainSmoother.getNextValue();
-        const float loopGain = loopGainSmoother.getNextValue();
+        if (fallbackLoopBuffer.getNumSamples() < numSamples)
+            fallbackLoopBuffer.setSize(std::max(2, totalNumOutputChannels), numSamples, false, false, true);
 
-        for (int ch = 0; ch < numChannelsToProcess; ++ch)
-        {
-            const float inSample = buffer.getSample(ch, i) * thruGain;
-            const float loopSample = loopBuffer.getSample(ch, i) * loopGain;
-            buffer.setSample(ch, i, inSample + loopSample);
-        }
+        captureEngine.processBlock(buffer, fallbackLoopBuffer, readCurrentCaptureSettings());
     }
 }
 
@@ -211,6 +188,8 @@ juce::AudioProcessorEditor* LoopBroAudioProcessor::createEditor()
 void LoopBroAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty("directInputDevice", directInputCapture.getSelectedDeviceName(), nullptr);
+    state.setProperty("directInputChannel", directInputCapture.getSelectedChannelOption(), nullptr);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
 }
@@ -220,7 +199,14 @@ void LoopBroAudioProcessor::setStateInformation(const void* data, int sizeInByte
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName(apvts.state.getType()))
     {
-        apvts.replaceState(juce::ValueTree::fromXml(*xmlState));
+        auto tree = juce::ValueTree::fromXml(*xmlState);
+        const auto savedDevice = tree.getProperty("directInputDevice").toString();
+        const int savedChannel = static_cast<int>(tree.getProperty("directInputChannel", 0));
+
+        apvts.replaceState(tree);
+
+        if (savedDevice.isNotEmpty())
+            directInputCapture.selectInputDevice(savedDevice, savedChannel);
     }
 }
 

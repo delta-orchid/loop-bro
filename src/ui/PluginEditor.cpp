@@ -56,48 +56,66 @@ LoopBroAudioProcessorEditor::LoopBroAudioProcessorEditor(LoopBroAudioProcessor& 
 {
     setLookAndFeel(&customKnobLook);
 
-    // Header buttons
+    // Header controls: Direct Audio Input Device & Channel selectors + ARM button
+    inputDeviceBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff242933));
+    inputDeviceBox.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38404f));
+    inputDeviceBox.setColour(juce::ComboBox::textColourId, juce::Colours::white);
+    inputDeviceBox.setTextWhenNothingSelected("Select Audio Input...");
+    inputDeviceBox.onChange = [this]
+    {
+        auto& directIn = processorRef.getDirectInputCapture();
+        const int id = inputDeviceBox.getSelectedId();
+        if (id == 1)
+        {
+            // "DAW Track Input" fallback
+            directIn.disable();
+            inputChannelBox.clear(juce::dontSendNotification);
+            inputChannelBox.setEnabled(false);
+        }
+        else if (id > 1)
+        {
+            const auto devName = inputDeviceBox.getText();
+            if (directIn.selectInputDevice(devName, 0))
+            {
+                populateInputChannels(devName, 0);
+            }
+        }
+    };
+    addAndMakeVisible(inputDeviceBox);
+
+    inputChannelBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff242933));
+    inputChannelBox.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38404f));
+    inputChannelBox.setColour(juce::ComboBox::textColourId, juce::Colours::white);
+    inputChannelBox.onChange = [this]
+    {
+        auto& directIn = processorRef.getDirectInputCapture();
+        const int idx = inputChannelBox.getSelectedItemIndex();
+        const auto devName = directIn.getSelectedDeviceName();
+        if (idx >= 0 && devName.isNotEmpty())
+            directIn.selectInputDevice(devName, idx);
+    };
+    addAndMakeVisible(inputChannelBox);
+
+    // Auto-activate default CoreAudio input device on first open if none selected
+    if (!processorRef.getDirectInputCapture().isActive())
+        processorRef.getDirectInputCapture().activateDefaultInputDevice();
+
+    populateInputDevices();
+
     armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff303642));
     armButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     armButton.onClick = [this]
     {
         auto& engine = processorRef.getCaptureEngine();
-        if (engine.getState() == State::Armed)
+        const auto st = engine.getState();
+        if (st == State::Recording)
+            engine.cmdStopCaptureEarly();
+        else if (st == State::Armed)
             engine.cmdDisarm();
         else
             engine.cmdArm();
     };
     addAndMakeVisible(armButton);
-
-    playButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff303642));
-    playButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
-    playButton.onClick = [this]
-    {
-        auto& engine = processorRef.getCaptureEngine();
-        if (engine.getState() == State::Playing)
-            engine.cmdStopPlayback();
-        else
-            engine.cmdPlay();
-    };
-    addAndMakeVisible(playButton);
-
-    clearButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff3a292b));
-    clearButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffff6961));
-    clearButton.onClick = [this]
-    {
-        processorRef.getCaptureEngine().cmdClear();
-        waveformDisplay.clearWaveform();
-        processorRef.setStagedWavFile({});
-    };
-    addAndMakeVisible(clearButton);
-
-    thruButton.setColour(juce::ToggleButton::textColourId, juce::Colours::white);
-    addAndMakeVisible(thruButton);
-
-    saveWavButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1d3f5e));
-    saveWavButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff70bfff));
-    saveWavButton.onClick = [this] { saveWavFile(); };
-    addAndMakeVisible(saveWavButton);
 
     // Center Components
     addAndMakeVisible(levelMeter);
@@ -123,7 +141,6 @@ LoopBroAudioProcessorEditor::LoopBroAudioProcessorEditor(LoopBroAudioProcessor& 
     setupSlider(stopThreshSlider,  stopThreshLabel,  "STOP THRESH");
     setupSlider(preRollSlider,     preRollLabel,     "PRE-ROLL");
     setupSlider(stopHoldSlider,    stopHoldLabel,    "STOP HOLD");
-    setupSlider(loopGainSlider,    loopGainLabel,    "LOOP LEVEL");
 
     // Attachments
     auto& apvts = processorRef.getAPVTS();
@@ -135,10 +152,6 @@ LoopBroAudioProcessorEditor::LoopBroAudioProcessorEditor(LoopBroAudioProcessor& 
         apvts, ParameterIDs::preRollMs.getParamID(), preRollSlider);
     stopHoldAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         apvts, ParameterIDs::stopHoldMs.getParamID(), stopHoldSlider);
-    loopGainAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-        apvts, ParameterIDs::loopGainDb.getParamID(), loopGainSlider);
-    thruAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-        apvts, ParameterIDs::inputThru.getParamID(), thruButton);
 
     setSize(760, 440);
     setResizable(true, true);
@@ -183,22 +196,17 @@ void LoopBroAudioProcessorEditor::resized()
 
     // Top Header Controls
     int x = w - 16;
-    const int btnH = 32;
-
-    x -= 100;
-    saveWavButton.setBounds(x, 12, 96, btnH);
+    const int btnH = 30;
+    const int btnY = 13;
 
     x -= 96;
-    clearButton.setBounds(x, 12, 88, btnH);
+    armButton.setBounds(x, btnY, 96, btnH);
 
-    x -= 106;
-    playButton.setBounds(x, 12, 98, btnH);
+    x -= 124;
+    inputChannelBox.setBounds(x, btnY, 116, btnH);
 
-    x -= 88;
-    armButton.setBounds(x, 12, 80, btnH);
-
-    x -= 104;
-    thruButton.setBounds(x, 12, 96, btnH);
+    x -= 188;
+    inputDeviceBox.setBounds(x, btnY, 180, btnH);
 
     // Center area (from Y=68 to Y=h-148)
     const int centerTop = 68;
@@ -212,12 +220,12 @@ void LoopBroAudioProcessorEditor::resized()
     const int waveW = w - waveX - 18;
     waveformDisplay.setBounds(waveX, centerTop, waveW, centerH);
 
-    // Bottom Knobs (5 knobs evenly distributed)
+    // Bottom Knobs (4 knobs evenly distributed)
     const int knobY = h - bottomControlsH + 12;
-    const int knobW = (w - 36) / 5;
+    const int knobW = (w - 36) / 4;
     const int dialH = 74;
 
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 4; ++i)
     {
         const int colX = 18 + i * knobW;
         juce::Label* l = nullptr;
@@ -229,7 +237,6 @@ void LoopBroAudioProcessorEditor::resized()
             case 1: l = &stopThreshLabel;  s = &stopThreshSlider;  break;
             case 2: l = &preRollLabel;     s = &preRollSlider;     break;
             case 3: l = &stopHoldLabel;    s = &stopHoldSlider;    break;
-            case 4: l = &loopGainLabel;    s = &loopGainSlider;    break;
         }
 
         if (l != nullptr && s != nullptr)
@@ -280,6 +287,54 @@ void LoopBroAudioProcessorEditor::timerCallback()
     }
 }
 
+void LoopBroAudioProcessorEditor::populateInputDevices()
+{
+    auto& directIn = processorRef.getDirectInputCapture();
+    const auto devices = directIn.getAvailableInputDevices();
+    const auto selectedName = directIn.getSelectedDeviceName();
+
+    inputDeviceBox.clear(juce::dontSendNotification);
+    inputDeviceBox.addItem("DAW Track Input", 1);
+
+    int selectedId = 1;
+    for (int i = 0; i < devices.size(); ++i)
+    {
+        const int itemId = i + 2;
+        inputDeviceBox.addItem(devices[i], itemId);
+        if (directIn.isActive() && devices[i] == selectedName)
+            selectedId = itemId;
+    }
+
+    inputDeviceBox.setSelectedId(selectedId, juce::dontSendNotification);
+
+    if (selectedId > 1)
+    {
+        populateInputChannels(selectedName, directIn.getSelectedChannelOption());
+    }
+    else
+    {
+        inputChannelBox.clear(juce::dontSendNotification);
+        inputChannelBox.setEnabled(false);
+    }
+}
+
+void LoopBroAudioProcessorEditor::populateInputChannels(const juce::String& deviceName, int selectedOption)
+{
+    auto& directIn = processorRef.getDirectInputCapture();
+    const auto channels = directIn.getChannelOptionsForDevice(deviceName);
+
+    inputChannelBox.clear(juce::dontSendNotification);
+    for (int i = 0; i < channels.size(); ++i)
+        inputChannelBox.addItem(channels[i], i + 1);
+
+    inputChannelBox.setEnabled(!channels.isEmpty());
+    if (!channels.isEmpty())
+    {
+        const int clamped = std::clamp(selectedOption, 0, channels.size() - 1);
+        inputChannelBox.setSelectedItemIndex(clamped, juce::dontSendNotification);
+    }
+}
+
 void LoopBroAudioProcessorEditor::updateStatusUI(State currentState)
 {
     switch (currentState)
@@ -287,73 +342,24 @@ void LoopBroAudioProcessorEditor::updateStatusUI(State currentState)
         case State::Idle:
             armButton.setButtonText("ARM");
             armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff303642));
-            playButton.setButtonText("PLAY LOOP");
-            playButton.setEnabled(processorRef.getCaptureEngine().getCapturedLength() > 0);
             break;
 
         case State::Armed:
             armButton.setButtonText("DISARM");
             armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xffff9f0a));
-            playButton.setButtonText("PLAY LOOP");
-            playButton.setEnabled(false);
             break;
 
         case State::Recording:
             armButton.setButtonText("STOP REC");
             armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xffff453a));
-            playButton.setButtonText("PLAY LOOP");
-            playButton.setEnabled(false);
             break;
 
         case State::Captured:
-            armButton.setButtonText("RE-ARM");
-            armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff303642));
-            playButton.setButtonText("PLAY LOOP");
-            playButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff34c759));
-            playButton.setEnabled(true);
-            break;
-
         case State::Playing:
             armButton.setButtonText("ARM");
             armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff303642));
-            playButton.setButtonText("STOP LOOP");
-            playButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xffff9f0a));
-            playButton.setEnabled(true);
             break;
     }
-}
-
-void LoopBroAudioProcessorEditor::saveWavFile()
-{
-    auto& engine = processorRef.getCaptureEngine();
-    if (engine.getCapturedLength() <= 0)
-    {
-        juce::AlertWindow::showMessageBoxAsync(
-            juce::AlertWindow::WarningIcon,
-            "No Clip Captured",
-            "Please arm and record a guitar riff before saving.");
-        return;
-    }
-
-    fileChooser = std::make_unique<juce::FileChooser>(
-        "Save Captured Riff as WAV",
-        juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile("LoopBro_Riff.wav"),
-        "*.wav");
-
-    auto flags = juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting;
-
-    fileChooser->launchAsync(flags, [this](const juce::FileChooser& fc)
-    {
-        auto result = fc.getResult();
-        if (result != juce::File{})
-        {
-            juce::AudioBuffer<float> temp;
-            if (processorRef.getCaptureEngine().copyCapturedAudio(temp))
-            {
-                WavExporter::exportToWav(temp, processorRef.getCaptureEngine().getSampleRate(), result, 24);
-            }
-        }
-    });
 }
 
 } // namespace loopbro

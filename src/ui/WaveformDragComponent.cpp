@@ -121,7 +121,7 @@ void WaveformDragComponent::paint(juce::Graphics& g)
     {
         g.setColour(juce::Colour(0xffff9f0a));
         g.setFont(juce::FontOptions(15.0f).withStyle("Bold"));
-        g.drawText("ARMED — LISTENING FOR FIRST GUITAR STRUM...", bounds, juce::Justification::centred);
+        g.drawText("ARMED - LISTENING FOR FIRST GUITAR STRUM...", bounds, juce::Justification::centred);
         return;
     }
 

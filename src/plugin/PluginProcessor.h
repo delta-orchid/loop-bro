@@ -5,6 +5,7 @@
 #include "../dsp/CaptureEngine.h"
 #include "PluginParameters.h"
 #include "WavExporter.h"
+#include "DirectInputCapture.h"
 
 namespace loopbro
 {
@@ -42,7 +43,9 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     CaptureEngine& getCaptureEngine() noexcept { return captureEngine; }
+    DirectInputCapture& getDirectInputCapture() noexcept { return directInputCapture; }
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts; }
+    CaptureSettings readCurrentCaptureSettings() const noexcept;
 
     // OSC Bridge for M4L & external control
     class OscBridge* getOscBridge() noexcept;
@@ -54,22 +57,17 @@ public:
 private:
     juce::AudioProcessorValueTreeState apvts;
     CaptureEngine captureEngine;
+    DirectInputCapture directInputCapture;
 
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> loopGainSmoother;
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> inputThruGainSmoother;
-
-    juce::AudioBuffer<float> loopBuffer;
+    juce::AudioBuffer<float> fallbackLoopBuffer;
 
     std::atomic<float>* startThresholdParam = nullptr;
     std::atomic<float>* stopThresholdParam = nullptr;
     std::atomic<float>* preRollParam = nullptr;
     std::atomic<float>* stopHoldParam = nullptr;
-    std::atomic<float>* loopGainParam = nullptr;
-    std::atomic<float>* inputThruParam = nullptr;
 
     juce::CriticalSection stagedWavLock;
     juce::File currentStagedWav;
-    int lastStagedVersion = -1;
 
     std::unique_ptr<class OscBridge> oscBridge;
 

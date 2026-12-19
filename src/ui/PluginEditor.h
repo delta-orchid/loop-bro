@@ -35,12 +35,10 @@ private:
 
     CustomKnobLook customKnobLook;
 
-    // Header buttons
+    // Header controls
+    juce::ComboBox inputDeviceBox;
+    juce::ComboBox inputChannelBox;
     juce::TextButton armButton { "ARM" };
-    juce::TextButton playButton { "PLAY LOOP" };
-    juce::TextButton clearButton { "CLEAR" };
-    juce::ToggleButton thruButton { "LIVE THRU" };
-    juce::TextButton saveWavButton { "SAVE WAV..." };
 
     // Center Display
     LevelMeterComponent levelMeter;
@@ -51,29 +49,25 @@ private:
     juce::Slider stopThreshSlider;
     juce::Slider preRollSlider;
     juce::Slider stopHoldSlider;
-    juce::Slider loopGainSlider;
 
     juce::Label startThreshLabel;
     juce::Label stopThreshLabel;
     juce::Label preRollLabel;
     juce::Label stopHoldLabel;
-    juce::Label loopGainLabel;
 
     // APVTS Attachments
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> startThreshAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> stopThreshAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> preRollAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> stopHoldAttach;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> loopGainAttach;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> thruAttach;
 
     // State tracking
     State lastState = State::Idle;
     int lastCaptureVersion = -1;
-    std::unique_ptr<juce::FileChooser> fileChooser;
 
+    void populateInputDevices();
+    void populateInputChannels(const juce::String& deviceName, int selectedOption);
     void updateStatusUI(State currentState);
-    void saveWavFile();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LoopBroAudioProcessorEditor)
 };
