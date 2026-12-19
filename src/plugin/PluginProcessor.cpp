@@ -173,6 +173,27 @@ void LoopBroAudioProcessor::setStagedWavFile(const juce::File& file)
     currentStagedWav = file;
 }
 
+juce::File LoopBroAudioProcessor::stageCapturedTakeIfNeeded(int version)
+{
+    const juce::ScopedLock sl(stagedWavLock);
+    if (version == lastStagedVersion && currentStagedWav.existsAsFile())
+        return currentStagedWav;
+
+    juce::AudioBuffer<float> temp;
+    if (captureEngine.copyCapturedAudio(temp) && temp.getNumSamples() > 0)
+    {
+        auto staged = WavExporter::stageTempWavFile(temp, captureEngine.getSampleRate());
+        if (staged.existsAsFile())
+        {
+            currentStagedWav = staged;
+            lastStagedVersion = version;
+            return currentStagedWav;
+        }
+    }
+
+    return {};
+}
+
 bool LoopBroAudioProcessor::hasEditor() const
 {
     return true;

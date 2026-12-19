@@ -206,7 +206,7 @@ void LoopBroAudioProcessorEditor::timerCallback()
     // Update Waveform & Playhead
     waveformDisplay.setPlaybackInfo(state, engine.getPlaybackPos(), engine.getRecordingSamples(), sr);
 
-    // If new capture take completed, stage WAV and refresh waveform
+    // If new capture take completed, stage WAV (deduplicated) and refresh waveform
     const int ver = engine.getCaptureVersion();
     if (ver != lastCaptureVersion)
     {
@@ -215,12 +215,7 @@ void LoopBroAudioProcessorEditor::timerCallback()
         if (engine.copyCapturedAudio(temp))
         {
             waveformDisplay.updateWaveform(temp, temp.getNumSamples(), sr);
-            auto stagedFile = processorRef.getStagedWavFile();
-            if (!stagedFile.existsAsFile())
-            {
-                stagedFile = WavExporter::stageTempWavFile(temp, sr);
-                processorRef.setStagedWavFile(stagedFile);
-            }
+            auto stagedFile = processorRef.stageCapturedTakeIfNeeded(ver);
             waveformDisplay.setStagedFile(stagedFile);
         }
     }

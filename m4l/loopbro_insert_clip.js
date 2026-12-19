@@ -79,6 +79,11 @@ function insertClip(filepath) {
 
         var clip = new LiveAPI("this_device canonical_parent clip_slots " + targetIdx + " clip");
         if (clip && clip.id != 0) {
+            // Reset any Auto-Warp tempo guessing so the clip plays at exact 1:1 original speed
+            clip.set("warping", 0);
+            clip.set("warping", 1);
+            // Switch from Beats (0) to Complex Pro (6) so guitar sounds natural
+            clip.set("warp_mode", 6);
             clip.set("looping", 1);
         }
 

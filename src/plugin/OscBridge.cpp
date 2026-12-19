@@ -216,14 +216,9 @@ void OscBridge::timerCallback()
     if (ver != lastCaptureVersion)
     {
         lastCaptureVersion = ver;
-        juce::AudioBuffer<float> temp;
-        if (engine.copyCapturedAudio(temp) && temp.getNumSamples() > 0)
-        {
-            const double sr = engine.getSampleRate();
-            auto stagedFile = WavExporter::stageTempWavFile(temp, sr);
-            processor.setStagedWavFile(stagedFile);
+        auto stagedFile = processor.stageCapturedTakeIfNeeded(ver);
+        if (stagedFile.existsAsFile())
             broadcastWaveformFile(stagedFile);
-        }
     }
 
     // 2. State change broadcasting

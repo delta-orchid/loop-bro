@@ -48,9 +48,10 @@ public:
     // OSC Bridge for M4L & external control
     class OscBridge* getOscBridge() noexcept;
 
-    // Path to the currently staged WAV file for Drag-to-DAW
+    // Path to the currently staged WAV file for Drag-to-DAW / M4L
     juce::File getStagedWavFile() const;
     void setStagedWavFile(const juce::File& file);
+    juce::File stageCapturedTakeIfNeeded(int captureVersion);
 
 private:
     juce::AudioProcessorValueTreeState apvts;
@@ -65,6 +66,7 @@ private:
 
     juce::CriticalSection stagedWavLock;
     juce::File currentStagedWav;
+    int lastStagedVersion = -1;
 
     std::unique_ptr<class OscBridge> oscBridge;
 
