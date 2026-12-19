@@ -143,6 +143,10 @@ def generate_amxd():
     add_box("obj_js_insert", "newobj", "js loopbro_insert_clip.js", [560.0, 190.0, 160.0, 22.0])
     add_line("obj_route_osc", 3, "obj_js_insert", 0)
 
+    # Auto-toggle track Monitor state on /loopbro/state changes
+    add_box("obj_prep_mon", "newobj", "prepend set_monitor", [560.0, 150.0, 130.0, 22.0])
+    add_line("obj_prep_mon", 0, "obj_js_insert", 0)
+
     # ==========================================================
     # 4. State & Labels in Presentation
     # ==========================================================
@@ -182,6 +186,7 @@ def generate_amxd():
     add_box("obj_unpack_state", "newobj", "unpack 0 s", [200.0, 110.0, 90.0, 22.0],
             extra={"numoutlets": 2, "outlettype": ["int", ""]})
     add_line("obj_route_osc", 0, "obj_unpack_state", 0)
+    add_line("obj_unpack_state", 0, "obj_prep_mon", 0)
 
     add_box("obj_prep_set", "newobj", "prepend set", [250.0, 150.0, 80.0, 22.0])
     add_line("obj_unpack_state", 1, "obj_prep_set", 0)

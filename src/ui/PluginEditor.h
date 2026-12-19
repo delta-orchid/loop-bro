@@ -36,8 +36,6 @@ private:
     CustomKnobLook customKnobLook;
 
     // Header controls
-    juce::ComboBox inputDeviceBox;
-    juce::ComboBox inputChannelBox;
     juce::TextButton armButton { "ARM" };
 
     // Center Display
@@ -65,8 +63,6 @@ private:
     State lastState = State::Idle;
     int lastCaptureVersion = -1;
 
-    void populateInputDevices();
-    void populateInputChannels(const juce::String& deviceName, int selectedOption);
     void updateStatusUI(State currentState);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LoopBroAudioProcessorEditor)

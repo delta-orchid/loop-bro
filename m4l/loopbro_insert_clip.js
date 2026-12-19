@@ -14,6 +14,26 @@ function insert_clip(filepath) {
     insertClip(filepath);
 }
 
+// stateInt: 0=Idle, 1=Armed, 2=Recording, 3=Captured, 4=Playing
+// Ableton current_monitoring_state: 0=In, 1=Auto, 2=Off
+function set_monitor(stateInt) {
+    try {
+        var track = new LiveAPI("this_device canonical_parent");
+        if (!track || track.id == 0) {
+            return;
+        }
+        if (stateInt === 1 || stateInt === 2) {
+            // Armed or Recording -> switch Monitor to In so Loop Bro hears live input
+            track.set("current_monitoring_state", 0);
+        } else {
+            // Idle / Captured -> switch Monitor back to Off so track clips play
+            track.set("current_monitoring_state", 2);
+        }
+    } catch (e) {
+        post("LoopBro: Error toggling monitor state: " + e + "\n");
+    }
+}
+
 function insertClip(filepath) {
     if (!filepath || filepath.length === 0) {
         return;
@@ -25,6 +45,9 @@ function insertClip(filepath) {
             post("LoopBro: Could not resolve parent track.\n");
             return;
         }
+
+        // Ensure Monitor is Off so the newly inserted clip plays immediately
+        track.set("current_monitoring_state", 2);
 
         var numSlots = track.getcount("clip_slots");
         var targetSlot = null;

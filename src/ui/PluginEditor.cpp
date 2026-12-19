@@ -56,52 +56,7 @@ LoopBroAudioProcessorEditor::LoopBroAudioProcessorEditor(LoopBroAudioProcessor& 
 {
     setLookAndFeel(&customKnobLook);
 
-    // Header controls: Direct Audio Input Device & Channel selectors + ARM button
-    inputDeviceBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff242933));
-    inputDeviceBox.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38404f));
-    inputDeviceBox.setColour(juce::ComboBox::textColourId, juce::Colours::white);
-    inputDeviceBox.setTextWhenNothingSelected("Select Audio Input...");
-    inputDeviceBox.onChange = [this]
-    {
-        auto& directIn = processorRef.getDirectInputCapture();
-        const int id = inputDeviceBox.getSelectedId();
-        if (id == 1)
-        {
-            // "DAW Track Input" fallback
-            directIn.disable();
-            inputChannelBox.clear(juce::dontSendNotification);
-            inputChannelBox.setEnabled(false);
-        }
-        else if (id > 1)
-        {
-            const auto devName = inputDeviceBox.getText();
-            if (directIn.selectInputDevice(devName, 0))
-            {
-                populateInputChannels(devName, 0);
-            }
-        }
-    };
-    addAndMakeVisible(inputDeviceBox);
-
-    inputChannelBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff242933));
-    inputChannelBox.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38404f));
-    inputChannelBox.setColour(juce::ComboBox::textColourId, juce::Colours::white);
-    inputChannelBox.onChange = [this]
-    {
-        auto& directIn = processorRef.getDirectInputCapture();
-        const int idx = inputChannelBox.getSelectedItemIndex();
-        const auto devName = directIn.getSelectedDeviceName();
-        if (idx >= 0 && devName.isNotEmpty())
-            directIn.selectInputDevice(devName, idx);
-    };
-    addAndMakeVisible(inputChannelBox);
-
-    // Auto-activate default CoreAudio input device on first open if none selected
-    if (!processorRef.getDirectInputCapture().isActive())
-        processorRef.getDirectInputCapture().activateDefaultInputDevice();
-
-    populateInputDevices();
-
+    // Header controls: ARM button
     armButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff303642));
     armButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     armButton.onClick = [this]
@@ -195,18 +150,8 @@ void LoopBroAudioProcessorEditor::resized()
     const int h = getHeight();
 
     // Top Header Controls
-    int x = w - 16;
-    const int btnH = 30;
-    const int btnY = 13;
-
-    x -= 96;
-    armButton.setBounds(x, btnY, 96, btnH);
-
-    x -= 124;
-    inputChannelBox.setBounds(x, btnY, 116, btnH);
-
-    x -= 188;
-    inputDeviceBox.setBounds(x, btnY, 180, btnH);
+    const int btnH = 32;
+    armButton.setBounds(w - 16 - 104, 12, 104, btnH);
 
     // Center area (from Y=68 to Y=h-148)
     const int centerTop = 68;
@@ -284,54 +229,6 @@ void LoopBroAudioProcessorEditor::timerCallback()
     {
         lastState = state;
         updateStatusUI(state);
-    }
-}
-
-void LoopBroAudioProcessorEditor::populateInputDevices()
-{
-    auto& directIn = processorRef.getDirectInputCapture();
-    const auto devices = directIn.getAvailableInputDevices();
-    const auto selectedName = directIn.getSelectedDeviceName();
-
-    inputDeviceBox.clear(juce::dontSendNotification);
-    inputDeviceBox.addItem("DAW Track Input", 1);
-
-    int selectedId = 1;
-    for (int i = 0; i < devices.size(); ++i)
-    {
-        const int itemId = i + 2;
-        inputDeviceBox.addItem(devices[i], itemId);
-        if (directIn.isActive() && devices[i] == selectedName)
-            selectedId = itemId;
-    }
-
-    inputDeviceBox.setSelectedId(selectedId, juce::dontSendNotification);
-
-    if (selectedId > 1)
-    {
-        populateInputChannels(selectedName, directIn.getSelectedChannelOption());
-    }
-    else
-    {
-        inputChannelBox.clear(juce::dontSendNotification);
-        inputChannelBox.setEnabled(false);
-    }
-}
-
-void LoopBroAudioProcessorEditor::populateInputChannels(const juce::String& deviceName, int selectedOption)
-{
-    auto& directIn = processorRef.getDirectInputCapture();
-    const auto channels = directIn.getChannelOptionsForDevice(deviceName);
-
-    inputChannelBox.clear(juce::dontSendNotification);
-    for (int i = 0; i < channels.size(); ++i)
-        inputChannelBox.addItem(channels[i], i + 1);
-
-    inputChannelBox.setEnabled(!channels.isEmpty());
-    if (!channels.isEmpty())
-    {
-        const int clamped = std::clamp(selectedOption, 0, channels.size() - 1);
-        inputChannelBox.setSelectedItemIndex(clamped, juce::dontSendNotification);
     }
 }
 

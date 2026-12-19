@@ -9,8 +9,7 @@ LoopBroAudioProcessor::LoopBroAudioProcessor()
     : AudioProcessor(BusesProperties()
                      .withInput("Input", juce::AudioChannelSet::stereo(), true)
                      .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "Parameters", createParameterLayout()),
-      directInputCapture(captureEngine, [this] { return readCurrentCaptureSettings(); })
+      apvts(*this, nullptr, "Parameters", createParameterLayout())
 {
     startThresholdParam = apvts.getRawParameterValue(ParameterIDs::startThresholdDb.getParamID());
     stopThresholdParam  = apvts.getRawParameterValue(ParameterIDs::stopThresholdDb.getParamID());
@@ -23,7 +22,6 @@ LoopBroAudioProcessor::LoopBroAudioProcessor()
 
 LoopBroAudioProcessor::~LoopBroAudioProcessor()
 {
-    directInputCapture.disable();
     if (oscBridge != nullptr)
         oscBridge->stop();
     oscBridge.reset();
@@ -119,10 +117,8 @@ void LoopBroAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
     const int maxChannels = std::max(getTotalNumInputChannels(), getTotalNumOutputChannels());
     const int channels = std::max(2, maxChannels);
 
-    if (!directInputCapture.isActive())
-        captureEngine.prepare(sampleRate, samplesPerBlock, channels, 5.0f);
-
-    fallbackLoopBuffer.setSize(channels, samplesPerBlock, false, true, true);
+    captureEngine.prepare(sampleRate, samplesPerBlock, channels, 5.0f);
+    dummyLoopBuffer.setSize(channels, samplesPerBlock, false, true, true);
 }
 
 void LoopBroAudioProcessor::releaseResources()
@@ -151,15 +147,17 @@ void LoopBroAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
     }
 
-    // When DirectInputCapture is active, CoreAudio feeds CaptureEngine directly so
-    // Loop Bro hears live input even when Ableton's track Monitor is set to Off.
-    // Track audio (e.g., Ableton clips playing on the track) passes through untouched.
-    if (!directInputCapture.isActive())
-    {
-        if (fallbackLoopBuffer.getNumSamples() < numSamples)
-            fallbackLoopBuffer.setSize(std::max(2, totalNumOutputChannels), numSamples, false, false, true);
+    if (dummyLoopBuffer.getNumSamples() < numSamples)
+        dummyLoopBuffer.setSize(std::max(2, totalNumOutputChannels), numSamples, false, false, true);
 
-        captureEngine.processBlock(buffer, fallbackLoopBuffer, readCurrentCaptureSettings());
+    captureEngine.processBlock(buffer, dummyLoopBuffer, readCurrentCaptureSettings());
+
+    // Mute plugin output while Armed or Recording (when M4L temporarily switches track Monitor to In)
+    // so live guitar isn't doubled. When Idle/Captured, pass track clips through untouched.
+    const auto st = captureEngine.getState();
+    if (st == State::Armed || st == State::Recording)
+    {
+        buffer.clear();
     }
 }
 
@@ -188,8 +186,6 @@ juce::AudioProcessorEditor* LoopBroAudioProcessor::createEditor()
 void LoopBroAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
-    state.setProperty("directInputDevice", directInputCapture.getSelectedDeviceName(), nullptr);
-    state.setProperty("directInputChannel", directInputCapture.getSelectedChannelOption(), nullptr);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
 }
@@ -199,14 +195,7 @@ void LoopBroAudioProcessor::setStateInformation(const void* data, int sizeInByte
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName(apvts.state.getType()))
     {
-        auto tree = juce::ValueTree::fromXml(*xmlState);
-        const auto savedDevice = tree.getProperty("directInputDevice").toString();
-        const int savedChannel = static_cast<int>(tree.getProperty("directInputChannel", 0));
-
-        apvts.replaceState(tree);
-
-        if (savedDevice.isNotEmpty())
-            directInputCapture.selectInputDevice(savedDevice, savedChannel);
+        apvts.replaceState(juce::ValueTree::fromXml(*xmlState));
     }
 }
 

@@ -5,7 +5,6 @@
 #include "../dsp/CaptureEngine.h"
 #include "PluginParameters.h"
 #include "WavExporter.h"
-#include "DirectInputCapture.h"
 
 namespace loopbro
 {
@@ -43,7 +42,6 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     CaptureEngine& getCaptureEngine() noexcept { return captureEngine; }
-    DirectInputCapture& getDirectInputCapture() noexcept { return directInputCapture; }
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts; }
     CaptureSettings readCurrentCaptureSettings() const noexcept;
 
@@ -57,9 +55,8 @@ public:
 private:
     juce::AudioProcessorValueTreeState apvts;
     CaptureEngine captureEngine;
-    DirectInputCapture directInputCapture;
 
-    juce::AudioBuffer<float> fallbackLoopBuffer;
+    juce::AudioBuffer<float> dummyLoopBuffer;
 
     std::atomic<float>* startThresholdParam = nullptr;
     std::atomic<float>* stopThresholdParam = nullptr;
