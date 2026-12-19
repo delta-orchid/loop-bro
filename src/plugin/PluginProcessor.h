@@ -43,29 +43,26 @@ public:
 
     CaptureEngine& getCaptureEngine() noexcept { return captureEngine; }
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts; }
+    CaptureSettings readCurrentCaptureSettings() const noexcept;
 
     // OSC Bridge for M4L & external control
     class OscBridge* getOscBridge() noexcept;
 
-    // Path to the currently staged WAV file for Drag-to-DAW
+    // Path to the currently staged WAV file for Drag-to-DAW / M4L
     juce::File getStagedWavFile() const;
     void setStagedWavFile(const juce::File& file);
+    juce::File stageCapturedTakeIfNeeded(int captureVersion);
 
 private:
     juce::AudioProcessorValueTreeState apvts;
     CaptureEngine captureEngine;
 
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> loopGainSmoother;
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> inputThruGainSmoother;
-
-    juce::AudioBuffer<float> loopBuffer;
+    juce::AudioBuffer<float> dummyLoopBuffer;
 
     std::atomic<float>* startThresholdParam = nullptr;
     std::atomic<float>* stopThresholdParam = nullptr;
     std::atomic<float>* preRollParam = nullptr;
     std::atomic<float>* stopHoldParam = nullptr;
-    std::atomic<float>* loopGainParam = nullptr;
-    std::atomic<float>* inputThruParam = nullptr;
 
     juce::CriticalSection stagedWavLock;
     juce::File currentStagedWav;

@@ -18,7 +18,6 @@ class OscBridge : public juce::OSCReceiver,
 public:
     static constexpr int DefaultReceivePort = 9001; // M4L -> VST
     static constexpr int DefaultSendPort    = 9002; // VST -> M4L
-    static constexpr int LegacyBridgePort   = 8998; // Ableton clip-slot auto-insert bridge
 
     OscBridge(LoopBroAudioProcessor& processor, CaptureEngine& engine, juce::AudioProcessorValueTreeState& apvts);
     ~OscBridge() override;
@@ -39,8 +38,6 @@ private:
     void timerCallback() override;
 
     void handleArmCommand(const juce::OSCMessage& message);
-    void handlePlayCommand(const juce::OSCMessage& message);
-    void handleClearCommand();
     void handleParamCommand(const juce::String& paramId, const juce::OSCMessage& message);
     void sendFullSync();
 
@@ -56,7 +53,6 @@ private:
     juce::AudioProcessorValueTreeState& apvts;
 
     juce::OSCSender sender;
-    juce::OSCSender legacyBridgeSender;
 
     int currentReceivePort = DefaultReceivePort;
     int currentSendPort    = DefaultSendPort;

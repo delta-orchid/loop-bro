@@ -14,8 +14,6 @@ OscBridge::OscBridge(LoopBroAudioProcessor& p, CaptureEngine& eng, juce::AudioPr
     apvts.addParameterListener(ParameterIDs::stopThresholdDb.getParamID(), this);
     apvts.addParameterListener(ParameterIDs::preRollMs.getParamID(), this);
     apvts.addParameterListener(ParameterIDs::stopHoldMs.getParamID(), this);
-    apvts.addParameterListener(ParameterIDs::loopGainDb.getParamID(), this);
-    apvts.addParameterListener(ParameterIDs::inputThru.getParamID(), this);
 }
 
 OscBridge::~OscBridge()
@@ -26,8 +24,6 @@ OscBridge::~OscBridge()
     apvts.removeParameterListener(ParameterIDs::stopThresholdDb.getParamID(), this);
     apvts.removeParameterListener(ParameterIDs::preRollMs.getParamID(), this);
     apvts.removeParameterListener(ParameterIDs::stopHoldMs.getParamID(), this);
-    apvts.removeParameterListener(ParameterIDs::loopGainDb.getParamID(), this);
-    apvts.removeParameterListener(ParameterIDs::inputThru.getParamID(), this);
 }
 
 void OscBridge::start(int receivePort, int sendPort)
@@ -43,7 +39,6 @@ void OscBridge::start(int receivePort, int sendPort)
     }
 
     sender.connect("127.0.0.1", currentSendPort);
-    legacyBridgeSender.connect("127.0.0.1", LegacyBridgePort);
 
     startTimerHz(30); // 30 Hz updates for playhead, state, and headless capture staging
 }
@@ -54,7 +49,6 @@ void OscBridge::stop()
     removeListener(this);
     disconnect();
     sender.disconnect();
-    legacyBridgeSender.disconnect();
 }
 
 float OscBridge::getFloatOrInt(const juce::OSCArgument& arg)
@@ -79,9 +73,6 @@ void OscBridge::broadcastWaveformFile(const juce::File& file)
 
     const auto path = file.getFullPathName();
     sender.send(juce::OSCMessage(juce::OSCAddressPattern("/loopbro/waveform/file"), path));
-
-    // Also notify legacy bridge (port 8998) for auto clip insertion if listening
-    legacyBridgeSender.send(juce::OSCMessage(juce::OSCAddressPattern("/insert_loop"), path));
 }
 
 void OscBridge::sendState(State state)
@@ -138,8 +129,6 @@ void OscBridge::sendFullSync()
     sendSingleParam(ParameterIDs::stopThresholdDb);
     sendSingleParam(ParameterIDs::preRollMs);
     sendSingleParam(ParameterIDs::stopHoldMs);
-    sendSingleParam(ParameterIDs::loopGainDb);
-    sendSingleParam(ParameterIDs::inputThru);
 
     auto staged = processor.getStagedWavFile();
     if (staged.existsAsFile())
@@ -182,32 +171,6 @@ void OscBridge::handleArmCommand(const juce::OSCMessage& message)
     }
 }
 
-void OscBridge::handlePlayCommand(const juce::OSCMessage& message)
-{
-    if (message.size() > 0)
-    {
-        const float val = getFloatOrInt(message[0]);
-        if (val > 0.5f)
-            engine.cmdPlay();
-        else
-            engine.cmdStopPlayback();
-    }
-    else
-    {
-        if (engine.getState() == State::Playing)
-            engine.cmdStopPlayback();
-        else
-            engine.cmdPlay();
-    }
-}
-
-void OscBridge::handleClearCommand()
-{
-    engine.cmdClear();
-    processor.setStagedWavFile({});
-    sender.send(juce::OSCMessage(juce::OSCAddressPattern("/loopbro/waveform/cleared"), 1));
-}
-
 void OscBridge::handleParamCommand(const juce::String& paramId, const juce::OSCMessage& message)
 {
     if (message.size() == 0)
@@ -235,14 +198,6 @@ void OscBridge::oscMessageReceived(const juce::OSCMessage& message)
     {
         handleArmCommand(message);
     }
-    else if (pattern == "/loopbro/play")
-    {
-        handlePlayCommand(message);
-    }
-    else if (pattern == "/loopbro/clear")
-    {
-        handleClearCommand();
-    }
     else if (pattern.startsWith("/loopbro/param/"))
     {
         const juce::String paramId = pattern.substring(15);
@@ -261,14 +216,9 @@ void OscBridge::timerCallback()
     if (ver != lastCaptureVersion)
     {
         lastCaptureVersion = ver;
-        juce::AudioBuffer<float> temp;
-        if (engine.copyCapturedAudio(temp) && temp.getNumSamples() > 0)
-        {
-            const double sr = engine.getSampleRate();
-            auto stagedFile = WavExporter::stageTempWavFile(temp, sr);
-            processor.setStagedWavFile(stagedFile);
+        auto stagedFile = processor.stageCapturedTakeIfNeeded(ver);
+        if (stagedFile.existsAsFile())
             broadcastWaveformFile(stagedFile);
-        }
     }
 
     // 2. State change broadcasting

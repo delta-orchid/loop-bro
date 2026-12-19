@@ -42,16 +42,18 @@ bool WavExporter::exportToWav(const juce::AudioBuffer<float>& buffer,
 }
 
 juce::File WavExporter::stageTempWavFile(const juce::AudioBuffer<float>& buffer,
-                                        double sampleRate,
-                                        int bitDepth)
+                                         double sampleRate,
+                                         int bitDepth)
 {
-    cleanTempDirectory();
+    auto takesDir = juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+                        .getChildFile("LoopBro")
+                        .getChildFile("Takes");
+    takesDir.createDirectory();
 
-    auto tempDir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("LoopBro");
-    tempDir.createDirectory();
-
-    const juce::String filename = "LoopBro_Take_" + juce::Time::getCurrentTime().formatted("%Y%m%d_%H%M%S") + ".wav";
-    auto targetFile = tempDir.getChildFile(filename);
+    const auto now = juce::Time::getCurrentTime();
+    const juce::String filename = "LoopBro_Take_" + now.formatted("%Y%m%d_%H%M%S")
+                                + "_" + juce::String(now.getMilliseconds()).paddedLeft('0', 3) + ".wav";
+    auto targetFile = takesDir.getChildFile(filename);
 
     if (exportToWav(buffer, sampleRate, targetFile, bitDepth))
         return targetFile;

@@ -232,10 +232,9 @@ bool testOscBridgeWorkflow()
     auto* osc = proc.getOscBridge();
     ASSERT_TRUE(osc != nullptr);
 
-    // Initial default: inputThru must be false (OFF)
-    auto* initialThru = proc.getAPVTS().getRawParameterValue("inputThru");
-    ASSERT_TRUE(initialThru != nullptr);
-    ASSERT_TRUE(initialThru->load() < 0.5f);
+    // Removed parameters must no longer exist
+    ASSERT_TRUE(proc.getAPVTS().getRawParameterValue("inputThru") == nullptr);
+    ASSERT_TRUE(proc.getAPVTS().getRawParameterValue("loopGainDb") == nullptr);
 
     juce::AudioBuffer<float> inBuf(2, 512);
     juce::AudioBuffer<float> outBuf(2, 512);
@@ -265,12 +264,6 @@ bool testOscBridgeWorkflow()
     auto* p2 = proc.getAPVTS().getRawParameterValue("preRollMs");
     ASSERT_TRUE(p2 != nullptr);
     ASSERT_NEAR(p2->load(), 150.0f, 1.0f);
-
-    juce::OSCMessage paramMsg3(juce::OSCAddressPattern("/loopbro/param/inputThru"), 0.0f);
-    osc->oscMessageReceived(paramMsg3);
-    auto* p3 = proc.getAPVTS().getRawParameterValue("inputThru");
-    ASSERT_TRUE(p3 != nullptr);
-    ASSERT_TRUE(p3->load() < 0.5f);
 
     // 4. Test Early Capture Stop via OSC Disarm during Recording
     osc->oscMessageReceived(armMsg);
