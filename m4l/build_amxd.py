@@ -387,7 +387,7 @@ def generate_amxd():
 
     # Sync Button & Loadbang
     add_box("obj_btn_sync", "live.text", "", [120.0, 640.0, 60.0, 20.0],
-            presentation=1, pres_rect=[10.0, 124.0, 72.0, 22.0],
+            presentation=1, pres_rect=[10.0, 124.0, 44.0, 22.0],
             extra={
                 "text": "SYNC",
                 "mode": 0,
@@ -401,16 +401,63 @@ def generate_amxd():
     add_line("obj_loadbang", 0, "obj_msg_query", 0)
     add_line("obj_msg_query", 0, "obj_udpsnd", 0)
 
-    # OSC Port Label
-    add_box("obj_lbl_ports", "live.comment", "UDP: 9001/9002", [280.0, 640.0, 100.0, 18.0],
-            presentation=1, pres_rect=[160.0, 126.0, 80.0, 18.0],
+    # Warp Mode selector (live.menu) - applies to newly inserted clips only
+    add_box("obj_menu_warp", "live.menu", "", [280.0, 640.0, 96.0, 20.0],
+            presentation=1, pres_rect=[58.0, 124.0, 92.0, 22.0],
             extra={
-                "fontname": "Ableton Sans Medium Regular",
-                "fontsize": 9.0,
-                "textcolor": [0.6, 0.65, 0.7, 0.7],
-                "annotation_name": "OSC Communication Ports",
-                "annotation": "UDP ports for bidirectional communication with Loop Bro (9001 -> Plugin, 9002 -> M4L)."
+                "parameter_enable": 1,
+                "varname": "Warp Mode",
+                "annotation_name": "Warp Mode",
+                "annotation": "Sets the Ableton Live warp mode applied to newly captured clips (existing clips are unchanged).",
+                "saved_attribute_attributes": {
+                    "valueof": {
+                        "parameter_shortname": "Warp Mode",
+                        "parameter_longname": "Warp Mode",
+                        "parameter_type": 2,
+                        "parameter_mmax": 5,
+                        "parameter_enum": ["Beats", "Tones", "Texture", "Re-Pitch", "Complex", "Complex Pro"],
+                        "parameter_initial_enable": 1,
+                        "parameter_initial": [5.0],
+                        "parameter_linknames": 1
+                    }
+                }
             })
+    add_box("obj_msg_warp", "newobj", "prepend set_warp_mode", [280.0, 670.0, 145.0, 22.0])
+    add_line("obj_menu_warp", 0, "obj_msg_warp", 0)
+    add_line("obj_msg_warp", 0, "obj_js_insert", 0)
+
+    # Auto BPM toggle (live.text mode=1, default ON)
+    add_box("obj_btn_autobpm", "live.text", "", [440.0, 640.0, 86.0, 20.0],
+            presentation=1, pres_rect=[154.0, 124.0, 86.0, 22.0],
+            extra={
+                "text": "BPM OFF", "texton": "AUTO BPM", "mode": 1,
+                "automation": "Off", "automationon": "On",
+                "bgoncolor": [0.2, 0.72, 0.45, 1.0],
+                "activebgoncolor": [0.2, 0.72, 0.45, 1.0],
+                "parameter_enable": 1,
+                "varname": "Auto BPM",
+                "annotation_name": "Auto BPM",
+                "annotation": "When On, automatically updates Ableton Live's tempo to match each newly captured clip's auto-warped BPM.",
+                "saved_attribute_attributes": {
+                    "valueof": {
+                        "parameter_shortname": "Auto BPM",
+                        "parameter_longname": "Auto BPM",
+                        "parameter_type": 2,
+                        "parameter_mmax": 1.0,
+                        "parameter_enum": ["Off", "On"],
+                        "parameter_initial_enable": 1,
+                        "parameter_initial": [1.0],
+                        "parameter_linknames": 1
+                    }
+                }
+            })
+    add_box("obj_msg_autobpm", "newobj", "prepend set_auto_bpm", [440.0, 670.0, 135.0, 22.0])
+    add_line("obj_btn_autobpm", 0, "obj_msg_autobpm", 0)
+    add_line("obj_msg_autobpm", 0, "obj_js_insert", 0)
+
+    # Sync initial menu/toggle values into JS on load
+    add_line("obj_loadbang", 0, "obj_menu_warp", 0)
+    add_line("obj_loadbang", 0, "obj_btn_autobpm", 0)
 
     patcher["patcher"]["parameters"] = {
         "obj_btn_arm": ["Arm/Disarm", "Arm", 0],
@@ -418,6 +465,8 @@ def generate_amxd():
         "obj_dial_stop": ["Stop Threshold", "Stop Thr", 0],
         "obj_dial_preroll": ["Pre-Roll Time", "Pre-Roll", 0],
         "obj_dial_stophold": ["Stop Hold Time", "Stop Hold", 0],
+        "obj_menu_warp": ["Warp Mode", "Warp Mode", 0],
+        "obj_btn_autobpm": ["Auto BPM", "Auto BPM", 0],
         "parameterbanks": {
             "0": {
                 "index": 0,
@@ -428,8 +477,8 @@ def generate_amxd():
                     "Stop Threshold",
                     "Pre-Roll Time",
                     "Stop Hold Time",
-                    "-",
-                    "-",
+                    "Warp Mode",
+                    "Auto BPM",
                     "-"
                 ]
             }
