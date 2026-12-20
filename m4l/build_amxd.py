@@ -20,8 +20,8 @@ def generate_amxd():
                 "modernui": 1
             },
             "classnamespace": "box",
-            "rect": [80.0, 80.0, 980.0, 750.0],
-            "openrect": [0.0, 0.0, 765.0, 165.0],
+            "rect": [80.0, 80.0, 1080.0, 750.0],
+            "openrect": [0.0, 0.0, 885.0, 165.0],
             "bglocked": 0,
             "openinpresentation": 1,
             "default_fontsize": 11.0,
@@ -33,7 +33,7 @@ def generate_amxd():
             "objectsnaponopen": 1,
             "statusbarvisible": 2,
             "toolbarvisible": 1,
-            "devicewidth": 765.0,
+            "devicewidth": 885.0,
             "description": "Loop Bro M4L Controller & Auto Clip-Slot Inserter",
             "tags": "LoopBro,Looper,Guitar,Utility",
             "boxes": [],
@@ -85,7 +85,7 @@ def generate_amxd():
     add_line("obj_plugin", 1, "obj_plugout", 1)
 
     # Live oscilloscope in presentation
-    add_box("obj_scope", "live.scope~", "", [120.0, 100.0, 130.0, 60.0], presentation=1, pres_rect=[524.0, 30.0, 230.0, 120.0],
+    add_box("obj_scope", "live.scope~", "", [120.0, 100.0, 130.0, 60.0], presentation=1, pres_rect=[644.0, 30.0, 230.0, 120.0],
             extra={
                 "numinlets": 2,
                 "fgcolor": [0.04, 0.85, 1.0, 1.0],
@@ -122,7 +122,7 @@ def generate_amxd():
     # 3. Waveform Display & Auto Clip-Slot Insertion
     # ==========================================================
     add_box("obj_buffer", "newobj", "buffer~ loopbro_take 1000 2", [450.0, 260.0, 160.0, 22.0])
-    add_box("obj_waveform", "waveform~", "", [450.0, 300.0, 200.0, 80.0], presentation=1, pres_rect=[254.0, 30.0, 260.0, 120.0],
+    add_box("obj_waveform", "waveform~", "", [450.0, 300.0, 200.0, 80.0], presentation=1, pres_rect=[374.0, 30.0, 260.0, 120.0],
             extra={
                 "buffername": "loopbro_take",
                 "bgcolor": [0.11, 0.12, 0.15, 1.0],
@@ -151,7 +151,7 @@ def generate_amxd():
     # 4. State & Labels in Presentation
     # ==========================================================
     add_box("obj_lbl_title", "live.comment", "LOOP BRO CONTROL", [30.0, 300.0, 120.0, 18.0],
-            presentation=1, pres_rect=[10.0, 10.0, 130.0, 18.0],
+            presentation=1, pres_rect=[10.0, 10.0, 150.0, 18.0],
             extra={
                 "fontname": "Ableton Sans Bold Regular", "fontsize": 11.0, "textcolor": [1.0, 1.0, 1.0, 0.95],
                 "annotation_name": "Loop Bro Control",
@@ -159,7 +159,7 @@ def generate_amxd():
             })
 
     add_box("obj_lbl_wave", "live.comment", "LAST CAPTURED RIFF", [300.0, 240.0, 130.0, 18.0],
-            presentation=1, pres_rect=[254.0, 10.0, 140.0, 18.0],
+            presentation=1, pres_rect=[374.0, 10.0, 140.0, 18.0],
             extra={
                 "fontname": "Ableton Sans Bold Regular", "fontsize": 10.0, "textcolor": [0.3, 0.7, 1.0, 0.9],
                 "annotation_name": "Last Captured Riff",
@@ -167,7 +167,7 @@ def generate_amxd():
             })
 
     add_box("obj_lbl_scope", "live.comment", "TRACK SCOPE", [520.0, 240.0, 120.0, 18.0],
-            presentation=1, pres_rect=[524.0, 10.0, 130.0, 18.0],
+            presentation=1, pres_rect=[644.0, 10.0, 130.0, 18.0],
             extra={
                 "fontname": "Ableton Sans Bold Regular", "fontsize": 10.0, "textcolor": [0.04, 0.85, 1.0, 0.9],
                 "annotation_name": "Track Audio Scope",
@@ -175,7 +175,7 @@ def generate_amxd():
             })
 
     add_box("obj_state_badge", "live.comment", "IDLE", [200.0, 190.0, 90.0, 18.0],
-            presentation=1, pres_rect=[148.0, 10.0, 92.0, 18.0],
+            presentation=1, pres_rect=[268.0, 10.0, 92.0, 18.0],
             extra={
                 "fontname": "Ableton Sans Bold Regular", "fontsize": 10.0, "justification": 1, "textcolor": [1.0, 0.75, 0.1, 1.0],
                 "annotation_name": "Loop Bro Engine State",
@@ -196,7 +196,7 @@ def generate_amxd():
     # 5. ARM Button (live.text mode=1)
     # ==========================================================
     add_box("obj_btn_arm", "live.text", "", [30.0, 340.0, 60.0, 20.0],
-            presentation=1, pres_rect=[10.0, 32.0, 230.0, 24.0],
+            presentation=1, pres_rect=[10.0, 32.0, 160.0, 24.0],
             extra={
                 "text": "ARM", "texton": "DISARM", "mode": 1,
                 "automation": "Disarmed", "automationon": "Armed",
@@ -259,11 +259,97 @@ def generate_amxd():
     add_line("obj_txt_stoprec", 0, "obj_btn_arm", 0)
 
     # ==========================================================
-    # 6. Detection Knobs (4 live.dial controls)
+    # 6. Input Meter, Threshold Zones & Detection Knobs
     # ==========================================================
+    # Read-only Input Level (-80 to 0 dB)
+    add_box("obj_dial_input", "live.dial", "", [760.0, 240.0, 44.0, 48.0],
+            presentation=1, pres_rect=[18.0, 64.0, 48.0, 48.0],
+            extra={
+                "ignoreclick": 1,
+                "parameter_enable": 1,
+                "varname": "Input Level",
+                "annotation_name": "Input Level",
+                "annotation": "Read-only live input level in dB streamed from Loop Bro (/loopbro/meter).",
+                "saved_attribute_attributes": {
+                    "valueof": {
+                        "parameter_shortname": "Input Lvl",
+                        "parameter_longname": "Input Level",
+                        "parameter_type": 0,
+                        "parameter_mmin": -80.0,
+                        "parameter_mmax": 0.0,
+                        "parameter_initial_enable": 1,
+                        "parameter_initial": -80.0,
+                        "parameter_unitstyle": 4,
+                        "parameter_linknames": 1
+                    }
+                }
+            })
+
+    # Read-only Trigger Zone (proximity to Start Threshold)
+    add_box("obj_menu_trig", "live.menu", "", [820.0, 240.0, 86.0, 22.0],
+            presentation=1, pres_rect=[178.0, 33.0, 86.0, 22.0],
+            extra={
+                "ignoreclick": 1,
+                "parameter_enable": 1,
+                "varname": "Trigger Zone",
+                "annotation_name": "Trigger Zone",
+                "annotation": "Read-only proximity to Start Threshold: FAR (<-6 dB), NEAR (-6..-3 dB), CLOSE (-3..0 dB), TRIG (>=0 dB).",
+                "saved_attribute_attributes": {
+                    "valueof": {
+                        "parameter_shortname": "Trig Zone",
+                        "parameter_longname": "Trigger Zone",
+                        "parameter_type": 2,
+                        "parameter_mmax": 3,
+                        "parameter_enum": ["|", "||", "|||", "||||"],
+                        "parameter_initial_enable": 1,
+                        "parameter_initial": [0.0],
+                        "parameter_linknames": 1
+                    }
+                }
+            })
+
+    # Read-only Release Zone (proximity to Stop Threshold)
+    add_box("obj_menu_rel", "live.menu", "", [916.0, 240.0, 88.0, 22.0],
+            presentation=1, pres_rect=[272.0, 33.0, 88.0, 22.0],
+            extra={
+                "ignoreclick": 1,
+                "parameter_enable": 1,
+                "varname": "Release Zone",
+                "annotation_name": "Release Zone",
+                "annotation": "Read-only proximity to Stop Threshold: ABOVE (>+6 dB), NEAR (+3..+6 dB), HOLD (0..+3 dB), STOP (<0 dB).",
+                "saved_attribute_attributes": {
+                    "valueof": {
+                        "parameter_shortname": "Rel Zone",
+                        "parameter_longname": "Release Zone",
+                        "parameter_type": 2,
+                        "parameter_mmax": 3,
+                        "parameter_enum": ["||||", "|||", "||", "|"],
+                        "parameter_initial_enable": 1,
+                        "parameter_initial": [3.0],
+                        "parameter_linknames": 1
+                    }
+                }
+            })
+
+    # JS helper for /loopbro/meter clamping and zone calculation
+    add_box("obj_js_meter", "newobj", "js loopbro_meter.js", [760.0, 190.0, 150.0, 22.0],
+            extra={"numoutlets": 3, "outlettype": ["", "", ""]})
+    add_box("obj_prep_meter", "newobj", "prepend meter", [760.0, 150.0, 95.0, 22.0])
+    add_box("obj_prep_start_z", "newobj", "prepend start_thresh", [860.0, 150.0, 120.0, 22.0])
+    add_box("obj_prep_stop_z", "newobj", "prepend stop_thresh", [860.0, 120.0, 120.0, 22.0])
+
+    add_line("obj_route_osc", 2, "obj_prep_meter", 0)
+    add_line("obj_prep_meter", 0, "obj_js_meter", 0)
+    add_line("obj_prep_start_z", 0, "obj_js_meter", 0)
+    add_line("obj_prep_stop_z", 0, "obj_js_meter", 0)
+
+    add_line("obj_js_meter", 0, "obj_dial_input", 0)
+    add_line("obj_js_meter", 1, "obj_menu_trig", 0)
+    add_line("obj_js_meter", 2, "obj_menu_rel", 0)
+
     # 1. Start Threshold (-80 to 0 dB, def -30)
     add_box("obj_dial_start", "live.dial", "", [30.0, 420.0, 44.0, 48.0],
-            presentation=1, pres_rect=[14.0, 64.0, 48.0, 48.0],
+            presentation=1, pres_rect=[86.0, 64.0, 48.0, 48.0],
             extra={
                 "parameter_enable": 1,
                 "varname": "Start Threshold",
@@ -290,10 +376,12 @@ def generate_amxd():
     add_box("obj_set_start", "newobj", "prepend set", [600.0, 110.0, 75.0, 22.0])
     add_line("obj_route_osc", 4, "obj_set_start", 0)
     add_line("obj_set_start", 0, "obj_dial_start", 0)
+    add_line("obj_dial_start", 0, "obj_prep_start_z", 0)
+    add_line("obj_route_osc", 4, "obj_prep_start_z", 0)
 
     # 2. Stop Threshold (-80 to 0 dB, def -48)
     add_box("obj_dial_stop", "live.dial", "", [80.0, 420.0, 44.0, 48.0],
-            presentation=1, pres_rect=[72.0, 64.0, 48.0, 48.0],
+            presentation=1, pres_rect=[154.0, 64.0, 48.0, 48.0],
             extra={
                 "parameter_enable": 1,
                 "varname": "Stop Threshold",
@@ -320,10 +408,12 @@ def generate_amxd():
     add_box("obj_set_stop", "newobj", "prepend set", [650.0, 110.0, 75.0, 22.0])
     add_line("obj_route_osc", 5, "obj_set_stop", 0)
     add_line("obj_set_stop", 0, "obj_dial_stop", 0)
+    add_line("obj_dial_stop", 0, "obj_prep_stop_z", 0)
+    add_line("obj_route_osc", 5, "obj_prep_stop_z", 0)
 
     # 3. Pre-Roll (0 to 2000 ms, def 50)
     add_box("obj_dial_preroll", "live.dial", "", [130.0, 420.0, 44.0, 48.0],
-            presentation=1, pres_rect=[130.0, 64.0, 48.0, 48.0],
+            presentation=1, pres_rect=[222.0, 64.0, 48.0, 48.0],
             extra={
                 "parameter_enable": 1,
                 "varname": "Pre-Roll Time",
@@ -353,7 +443,7 @@ def generate_amxd():
 
     # 4. Stop Hold (50 to 10000 ms, def 500)
     add_box("obj_dial_stophold", "live.dial", "", [180.0, 420.0, 44.0, 48.0],
-            presentation=1, pres_rect=[188.0, 64.0, 48.0, 48.0],
+            presentation=1, pres_rect=[290.0, 64.0, 48.0, 48.0],
             extra={
                 "parameter_enable": 1,
                 "varname": "Stop Hold Time",
@@ -387,7 +477,7 @@ def generate_amxd():
 
     # Sync Button & Loadbang
     add_box("obj_btn_sync", "live.text", "", [120.0, 640.0, 60.0, 20.0],
-            presentation=1, pres_rect=[10.0, 124.0, 44.0, 22.0],
+            presentation=1, pres_rect=[10.0, 124.0, 60.0, 22.0],
             extra={
                 "text": "SYNC",
                 "mode": 0,
@@ -403,7 +493,7 @@ def generate_amxd():
 
     # Warp Mode selector (live.menu) - applies to newly inserted clips only
     add_box("obj_menu_warp", "live.menu", "", [280.0, 640.0, 96.0, 20.0],
-            presentation=1, pres_rect=[58.0, 124.0, 92.0, 22.0],
+            presentation=1, pres_rect=[78.0, 124.0, 140.0, 22.0],
             extra={
                 "parameter_enable": 1,
                 "varname": "Warp Mode",
@@ -428,7 +518,7 @@ def generate_amxd():
 
     # Auto BPM toggle (live.text mode=1, default ON)
     add_box("obj_btn_autobpm", "live.text", "", [440.0, 640.0, 86.0, 20.0],
-            presentation=1, pres_rect=[154.0, 124.0, 86.0, 22.0],
+            presentation=1, pres_rect=[226.0, 124.0, 134.0, 22.0],
             extra={
                 "text": "BPM OFF", "texton": "AUTO BPM", "mode": 1,
                 "automation": "Off", "automationon": "On",
@@ -461,7 +551,10 @@ def generate_amxd():
 
     patcher["patcher"]["parameters"] = {
         "obj_btn_arm": ["Arm/Disarm", "Arm", 0],
+        "obj_dial_input": ["Input Level", "Input Lvl", 0],
+        "obj_menu_trig": ["Trigger Zone", "Trig Zone", 0],
         "obj_dial_start": ["Start Threshold", "Start Thr", 0],
+        "obj_menu_rel": ["Release Zone", "Rel Zone", 0],
         "obj_dial_stop": ["Stop Threshold", "Stop Thr", 0],
         "obj_dial_preroll": ["Pre-Roll Time", "Pre-Roll", 0],
         "obj_dial_stophold": ["Stop Hold Time", "Stop Hold", 0],
@@ -473,12 +566,26 @@ def generate_amxd():
                 "name": "Main",
                 "parameters": [
                     "Arm/Disarm",
+                    "Input Level",
+                    "Trigger Zone",
                     "Start Threshold",
+                    "Release Zone",
                     "Stop Threshold",
                     "Pre-Roll Time",
-                    "Stop Hold Time",
+                    "Stop Hold Time"
+                ]
+            },
+            "1": {
+                "index": 1,
+                "name": "Clip",
+                "parameters": [
                     "Warp Mode",
                     "Auto BPM",
+                    "-",
+                    "-",
+                    "-",
+                    "-",
+                    "-",
                     "-"
                 ]
             }
@@ -505,10 +612,12 @@ if __name__ == "__main__":
     repo_dir = "/Users/leonid/src/loop-bro/m4l"
     repo_amxd = os.path.join(repo_dir, "LoopBroControl.amxd")
     repo_js = os.path.join(repo_dir, "loopbro_insert_clip.js")
+    repo_meter_js = os.path.join(repo_dir, "loopbro_meter.js")
 
     ableton_user_lib_dir = "/Users/leonid/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect"
     ableton_amxd = os.path.join(ableton_user_lib_dir, "LoopBroControl.amxd")
     ableton_js = os.path.join(ableton_user_lib_dir, "loopbro_insert_clip.js")
+    ableton_meter_js = os.path.join(ableton_user_lib_dir, "loopbro_meter.js")
 
     p = generate_amxd()
     save_amxd(p, repo_amxd)
@@ -519,5 +628,8 @@ if __name__ == "__main__":
         if os.path.isfile(repo_js):
             shutil.copy2(repo_js, ableton_js)
             print(f"Installed JS helper to Ableton User Library: {ableton_js}")
+        if os.path.isfile(repo_meter_js):
+            shutil.copy2(repo_meter_js, ableton_meter_js)
+            print(f"Installed JS helper to Ableton User Library: {ableton_meter_js}")
     else:
         print(f"Ableton User Library directory not found: {ableton_user_lib_dir}")
