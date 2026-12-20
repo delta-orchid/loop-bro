@@ -1,23 +1,50 @@
-# Loop Bro 🎸
+# Loop Bro
 
-An intelligent, auto-triggered guitar audio looper and phrase capture plugin (**VST3**, **AU**, and **macOS Standalone app**) built with **C++20** and **JUCE 8**.
+### Stop Tap-Dancing. Start Playing.
 
-Loop Bro is designed for guitarists who want hands-free riff capture: plug your guitar into your audio interface, arm the plugin, and just play. Loop Bro continuously buffers incoming audio, catches the pick attack transient, prepends a configurable pre-roll window, automatically finishes recording when your strum amplitude dies down, and (with the companion Max for Live device) drops the clip directly into the next empty Ableton Live clip slot and launches it.
+**The hands-free, auto-triggered audio looper built for live loopers—guitarists, vocalists, synth players, bassists, and multi-instrumentalists.**
+
+Available as **VST3**, **AU**, and **macOS Standalone**, Loop Bro turns your computer and **Ableton Live** into an effortless looping rig. Arm it, play your phrase, and let Loop Bro catch the very first transient, trim the tail cleanly, and drop a warped, looping 24-bit clip straight into Ableton Live's next empty Session View slot—ready to launch, layer, process, and arrange.
 
 ---
 
-## Features
+## Why Loop Bro Over a Hardware Looper?
 
-- **Hands-Free Auto-Capture**: Armed state continuously monitors input signal using a fast-attack envelope follower. The moment amplitude crosses `Start Threshold`, recording triggers immediately.
-- **Configurable Pre-Roll Ring Buffer (`0–2000 ms`)**: Never misses the pick attack transient or slide-in. Pre-roll audio is prepended with a smooth 3 ms raised-cosine fade-in to eliminate starting clicks.
-- **Automatic Tail Trimming with Anti-Click Fade**: When amplitude stays below `Stop Threshold` for `Stop Hold ms`, Loop Bro stops recording, automatically trims off the trailing silence, and applies a 15 ms cosine fade-out over natural decay.
-- **Early Stop Capture**: Clicking `STOP REC` / disarming while recording automatically finalizes and trims the take cleanly with anti-click crossfades.
-- **Clean Re-Arm Protection**: Dynamic reset of envelope followers, pre-roll buffers, and cached levels when arming prevents lingering decay tails from falsely triggering new captures.
-- **Monitor-Off Ableton Workflow**: `LoopBroControl.amxd` automatically toggles the Ableton track's Monitor to `In` while Armed/Recording (with Loop Bro's output muted to prevent doubled guitar) and flips it back to `Off` once captured so track clips play normally.
-- **Auto Clip-Slot Insertion & Launch**: Once a take completes, Loop Bro saves a deduplicated 24-bit WAV take persistently to `~/Music/LoopBro/Takes/` and `LoopBroControl.amxd` automatically inserts it into the next empty Session View clip slot (creating a new scene if needed), enables looping, and immediately launches it.
-- **Selectable Warp Mode & Auto BPM**: Choose any Ableton Live warp mode (`Beats`, `Tones`, `Texture`, `Re-Pitch`, `Complex`, `Complex Pro`, default **`Complex Pro`**) for newly captured clips, and toggle **Auto BPM** (default **`On`**) to automatically update Live's project tempo from Ableton's built-in Auto-Warp tempo detection.
-- **Minimal Capture-Only UI**: Streamlined interface focused solely on `ARM`, the live dB level meter with threshold markers, waveform preview / drag-to-DAW, and the 4 detection knobs.
-- **Visual Threshold Metering**: Real-time dB level meter with color-coded marker lines for Start Threshold (Amber) and Stop Threshold (Green) makes calibration effortless.
+Hardware looper pedals make you split your brain between **playing music** and **doing footwork**. One slightly late stomp clips your downbeat. One early stomp cuts off your reverb tail. And when inspiration strikes, your best idea is trapped inside a tiny pedal buffer with limited memory, clunky exports, and zero DAW integration.
+
+**Loop Bro replaces the stompbox with your DAW—no extra boxes, no extra cables, no tap-dancing.**
+
+| | Hardware Looper Pedal | **Loop Bro + Ableton Live** |
+|:---|:---|:---|
+| **Triggering** | Manual footswitch stomp (requires precise foot dexterity) | **Hands-free auto-trigger** on attack transient |
+| **Start of the Loop** | Easy to clip the first note or chord | **Configurable `0–2000 ms` pre-roll buffer** + 3 ms cosine fade-in |
+| **End of the Loop** | Manual double-tap / stop timing | **Auto tail-trimming** on decay + 15 ms anti-click fade-out |
+| **Dexterity Required** | High—hard to nail while singing, playing keys, or standing awkwardly | **Zero**—just play and stop when the phrase ends |
+| **Clip Storage & Recall** | Limited onboard slots, tedious menu diving | **Unlimited 24-bit WAV takes** saved to `~/Music/LoopBro/Takes/` |
+| **Live Integration** | Trapped in one box; must re-record into your DAW | **Auto-inserts into Session View**, warps, sets BPM, loops & launches |
+| **Creative Power** | Fixed pedal FX and basic overdubs | **All of Ableton Live**: racks, sends, mixing, scenes, automation, Arrangement View & Push 3 |
+| **Space, Cables & Cost** | Takes up floor/desk space, power supply & patch cables (\$150–\$500+) | **Zero extra hardware**, zero cables, zero clutter |
+
+---
+
+## Built for Real-World Live Looping
+
+- **Hands-Free Auto-Capture**: Whether your hands are on a fretboard, keyboard, mic, or horn, Loop Bro continuously monitors your input with a fast-attack envelope follower and starts recording the instant you cross `Start Threshold`.
+- **Perfect Downbeats Without Footwork**: The configurable **Pre-Roll Ring Buffer (`0–2000 ms`)** captures audio *before* the trigger fires, with a smooth 3 ms raised-cosine fade-in—so you never miss a pick attack, breath, or slide-in.
+- **Seamless Endings, Every Time**: When your phrase decays below `Stop Threshold` for `Stop Hold ms`, Loop Bro stops, trims trailing silence automatically, and applies a 15 ms cosine fade-out so loops end cleanly with zero clicks.
+- **Full Ableton Live Power**: Instead of being locked inside a standalone looper, every take lands directly in Ableton Live's next empty clip slot (creating new scenes automatically). Stack tracks, add FX chains, resample, rearrange in Arrangement View, or perform with scenes.
+- **Instant Warp Mode & Auto BPM**: Pick any Ableton Live warp mode (`Beats`, `Tones`, `Texture`, `Re-Pitch`, `Complex`, `Complex Pro`, default **`Complex Pro`**) and keep **Auto BPM** **`On`** so Live's project tempo automatically locks to your captured phrase.
+- **Monitor-Off Workflow (No Doubled Audio)**: `LoopBroControl.amxd` automatically switches the track's Monitor to `In` while Armed/Recording (with Loop Bro's output muted) and back to `Off` once captured—so your live loops play cleanly alongside your performance.
+- **Early Stop & Clean Re-Arm**: Disarm or hit `STOP REC` mid-take to finalize cleanly on demand. Re-arming dynamically resets envelope followers and buffers so lingering decay tails never trigger false captures.
+- **Zero Extra Footprint**: Keep your rig light—no bulky pedalboard additions, no extra wall warts, no noisy patch cables.
+
+---
+
+## Technical Highlights
+
+- **Minimal Capture-Only UI**: Streamlined interface focused on `ARM`, live dB level metering with threshold markers (Amber Start / Green Stop), waveform preview / drag-to-DAW, and 4 precision detection controls.
+- **Native Push 3 Integration**: Full two-bank parameter mapping with live, read-only input metering and bar-only trigger/release zone indicators (`|`, `||`, `|||`, `||||`).
+- **C++20 & JUCE 8**: Fast, reliable, low-latency engine built as **VST3**, **AU**, and **macOS Standalone**.
 
 ---
 
@@ -86,7 +113,7 @@ auval -v aufx LpBr LpBr
 
 ## Ableton Live & Push 3 Integration 🎛️
 
-Loop Bro includes deep, native integration for **Ableton Live 12+** and the **Ableton Push 3 controller** (in both Controller and Standalone modes) via its companion Max for Live audio device: **`LoopBroControl.amxd`** (and helper script **`loopbro_insert_clip.js`**).
+Loop Bro includes deep, native integration for **Ableton Live 12+** and the **Ableton Push 3 controller** (in both Controller and Standalone modes) via its companion Max for Live audio device: **`LoopBroControl.amxd`** (with helper scripts **`loopbro_insert_clip.js`** and **`loopbro_meter.js`**).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -106,28 +133,36 @@ Loop Bro includes deep, native integration for **Ableton Live 12+** and the **Ab
 
 ### Ableton Push 3 Controller Support
 
-`LoopBroControl.amxd` maps all core controls into a single Push 3 parameter bank (`live.banks`):
+`LoopBroControl.amxd` maps its controls across two Push 3 parameter banks (`live.banks`):
 
-#### Bank 1: "Main"
+#### Bank 1: "Main" (Capture & Calibration)
 | Push Encoder | Parameter Name | Hardware Short Name | Value Range / States | Description |
 |:---:|:---|:---|:---|:---|
 | **1** | **`Arm/Disarm`** | `Arm` | `Disarmed` / `Armed` | Arms the engine for auto-strum recording; turns to `STOP REC` during capture. |
-| **2** | **`Start Threshold`** | `Start Thr` | `-80.0 dB` to `0.0 dB` | Input level that triggers automatic recording on first pick attack. |
-| **3** | **`Stop Threshold`** | `Stop Thr` | `-80.0 dB` to `0.0 dB` | Level below which signal must drop to initiate end of phrase. |
-| **4** | **`Pre-Roll Time`** | `Pre-Roll` | `0 ms` to `2000 ms` | Audio prepended from the ring buffer to preserve the first transient. |
-| **5** | **`Stop Hold Time`** | `Stop Hold` | `50 ms` to `10000 ms` | Duration amplitude must stay below Stop Threshold before finishing. |
-| **6** | **`Warp Mode`** | `Warp Mode` | `Beats`, `Tones`, `Texture`, `Re-Pitch`, `Complex`, `Complex Pro` | Warp mode applied to newly captured clips (default `Complex Pro`). |
-| **7** | **`Auto BPM`** | `Auto BPM` | `Off` / `On` | When `On` (default), updates Live's tempo to match each new clip's auto-warped BPM. |
-| **8** | *Unused* | `-` | — | Reserved. |
+| **2** | **`Input Level`** | `Input Lvl` | `-80.0 dB` to `0.0 dB` | Read-only live input level streamed from `/loopbro/meter` (updated via `set` to avoid Undo/automation). |
+| **3** | **`Trigger Zone`** | `Trig Zone` | `\|`, `\|\|`, `\|\|\|`, `\|\|\|\|` | Read-only proximity to **Start Threshold**: `< -6 dB`, `-6..-3 dB`, `-3..0 dB`, `>= 0 dB`. |
+| **4** | **`Start Threshold`** | `Start Thr` | `-80.0 dB` to `0.0 dB` | Input level that triggers automatic recording on first pick attack. |
+| **5** | **`Release Zone`** | `Rel Zone` | `\|\|\|\|`, `\|\|\|`, `\|\|`, `\|` | Read-only proximity to **Stop Threshold**: `> +6 dB`, `+3..+6 dB`, `0..+3 dB`, `< 0 dB`. |
+| **6** | **`Stop Threshold`** | `Stop Thr` | `-80.0 dB` to `0.0 dB` | Level below which signal must drop to initiate end of phrase. |
+| **7** | **`Pre-Roll Time`** | `Pre-Roll` | `0 ms` to `2000 ms` | Audio prepended from the ring buffer to preserve the first transient. |
+| **8** | **`Stop Hold Time`** | `Stop Hold` | `50 ms` to `10000 ms` | Duration amplitude must stay below Stop Threshold before finishing. |
+
+#### Bank 2: "Clip" (Set-and-Forget Defaults)
+| Push Encoder | Parameter Name | Hardware Short Name | Value Range / States | Description |
+|:---:|:---|:---|:---|:---|
+| **1** | **`Warp Mode`** | `Warp Mode` | `Beats`, `Tones`, `Texture`, `Re-Pitch`, `Complex`, `Complex Pro` | Warp mode applied to newly captured clips (default `Complex Pro`). |
+| **2** | **`Auto BPM`** | `Auto BPM` | `Off` / `On` | When `On` (default), updates Live's tempo to match each new clip's auto-warped BPM. |
+| **3–8** | *Unused* | `-` | — | Reserved. |
 
 ---
 
 ### Live Device GUI
 
-1. **Last Captured Riff Waveform**: Displays the most recently captured guitar take loaded dynamically into a Max `buffer~` / `waveform~`.
-2. **Track Audio Oscilloscope**: Real-time scrolling waveform monitor (`live.scope~`) tapping audio playing on the track.
-3. **State Badge & Transport**: Colored status badge (`IDLE`, `ARMED`, `RECORDING`, `CAPTURED`) plus `ARM` and `SYNC` buttons.
-4. **Warp Mode & Auto BPM Controls**: Select the warp mode for newly inserted clips and toggle automatic BPM matching directly from the bottom control row.
+1. **Live Input Metering & Zone Indicators**: Read-only `Input Lvl` dial (`-80.0` to `0.0 dB`) plus bar-only `Trig Zone` and `Rel Zone` proximity menus driven by `/loopbro/meter` via `loopbro_meter.js`.
+2. **Last Captured Riff Waveform**: Displays the most recently captured guitar take loaded dynamically into a Max `buffer~` / `waveform~`.
+3. **Track Audio Oscilloscope**: Real-time scrolling waveform monitor (`live.scope~`) tapping audio playing on the track.
+4. **State Badge & Transport**: Colored status badge (`IDLE`, `ARMED`, `RECORDING`, `CAPTURED`) plus `ARM` and `SYNC` buttons.
+5. **Warp Mode & Auto BPM Controls**: Select the warp mode for newly inserted clips and toggle automatic BPM matching directly from the bottom control row.
 
 ---
 
@@ -143,10 +178,10 @@ The VST3/AU plugin and M4L device communicate over bidirectional local UDP socke
 
 ### Building & Deploying the M4L Device
 
-To regenerate the `.amxd` binary and deploy both `LoopBroControl.amxd` and `loopbro_insert_clip.js`:
+To regenerate the `.amxd` binary and deploy `LoopBroControl.amxd`, `loopbro_insert_clip.js`, and `loopbro_meter.js`:
 
 ```bash
 python3 m4l/build_amxd.py
 ```
 
-Both files are automatically copied to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`.
+All three files are automatically copied to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`.
