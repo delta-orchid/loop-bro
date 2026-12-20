@@ -86,7 +86,7 @@ auval -v aufx LpBr LpBr
 
 ## Ableton Live & Push 3 Integration 🎛️
 
-Loop Bro includes deep, native integration for **Ableton Live 12+** and the **Ableton Push 3 controller** (in both Controller and Standalone modes) via its companion Max for Live audio device: **`LoopBroControl.amxd`** (and helper script **`loopbro_insert_clip.js`**).
+Loop Bro includes deep, native integration for **Ableton Live 12+** and the **Ableton Push 3 controller** (in both Controller and Standalone modes) via its companion Max for Live audio device: **`LoopBroControl.amxd`** (with helper scripts **`loopbro_insert_clip.js`** and **`loopbro_meter.js`**).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -106,28 +106,36 @@ Loop Bro includes deep, native integration for **Ableton Live 12+** and the **Ab
 
 ### Ableton Push 3 Controller Support
 
-`LoopBroControl.amxd` maps all core controls into a single Push 3 parameter bank (`live.banks`):
+`LoopBroControl.amxd` maps its controls across two Push 3 parameter banks (`live.banks`):
 
-#### Bank 1: "Main"
+#### Bank 1: "Main" (Capture & Calibration)
 | Push Encoder | Parameter Name | Hardware Short Name | Value Range / States | Description |
 |:---:|:---|:---|:---|:---|
 | **1** | **`Arm/Disarm`** | `Arm` | `Disarmed` / `Armed` | Arms the engine for auto-strum recording; turns to `STOP REC` during capture. |
-| **2** | **`Start Threshold`** | `Start Thr` | `-80.0 dB` to `0.0 dB` | Input level that triggers automatic recording on first pick attack. |
-| **3** | **`Stop Threshold`** | `Stop Thr` | `-80.0 dB` to `0.0 dB` | Level below which signal must drop to initiate end of phrase. |
-| **4** | **`Pre-Roll Time`** | `Pre-Roll` | `0 ms` to `2000 ms` | Audio prepended from the ring buffer to preserve the first transient. |
-| **5** | **`Stop Hold Time`** | `Stop Hold` | `50 ms` to `10000 ms` | Duration amplitude must stay below Stop Threshold before finishing. |
-| **6** | **`Warp Mode`** | `Warp Mode` | `Beats`, `Tones`, `Texture`, `Re-Pitch`, `Complex`, `Complex Pro` | Warp mode applied to newly captured clips (default `Complex Pro`). |
-| **7** | **`Auto BPM`** | `Auto BPM` | `Off` / `On` | When `On` (default), updates Live's tempo to match each new clip's auto-warped BPM. |
-| **8** | *Unused* | `-` | — | Reserved. |
+| **2** | **`Input Level`** | `Input Lvl` | `-80.0 dB` to `0.0 dB` | Read-only live input level streamed from `/loopbro/meter` (updated via `set` to avoid Undo/automation). |
+| **3** | **`Trigger Zone`** | `Trig Zone` | `\|`, `\|\|`, `\|\|\|`, `\|\|\|\|` | Read-only proximity to **Start Threshold**: `< -6 dB`, `-6..-3 dB`, `-3..0 dB`, `>= 0 dB`. |
+| **4** | **`Start Threshold`** | `Start Thr` | `-80.0 dB` to `0.0 dB` | Input level that triggers automatic recording on first pick attack. |
+| **5** | **`Release Zone`** | `Rel Zone` | `\|\|\|\|`, `\|\|\|`, `\|\|`, `\|` | Read-only proximity to **Stop Threshold**: `> +6 dB`, `+3..+6 dB`, `0..+3 dB`, `< 0 dB`. |
+| **6** | **`Stop Threshold`** | `Stop Thr` | `-80.0 dB` to `0.0 dB` | Level below which signal must drop to initiate end of phrase. |
+| **7** | **`Pre-Roll Time`** | `Pre-Roll` | `0 ms` to `2000 ms` | Audio prepended from the ring buffer to preserve the first transient. |
+| **8** | **`Stop Hold Time`** | `Stop Hold` | `50 ms` to `10000 ms` | Duration amplitude must stay below Stop Threshold before finishing. |
+
+#### Bank 2: "Clip" (Set-and-Forget Defaults)
+| Push Encoder | Parameter Name | Hardware Short Name | Value Range / States | Description |
+|:---:|:---|:---|:---|:---|
+| **1** | **`Warp Mode`** | `Warp Mode` | `Beats`, `Tones`, `Texture`, `Re-Pitch`, `Complex`, `Complex Pro` | Warp mode applied to newly captured clips (default `Complex Pro`). |
+| **2** | **`Auto BPM`** | `Auto BPM` | `Off` / `On` | When `On` (default), updates Live's tempo to match each new clip's auto-warped BPM. |
+| **3–8** | *Unused* | `-` | — | Reserved. |
 
 ---
 
 ### Live Device GUI
 
-1. **Last Captured Riff Waveform**: Displays the most recently captured guitar take loaded dynamically into a Max `buffer~` / `waveform~`.
-2. **Track Audio Oscilloscope**: Real-time scrolling waveform monitor (`live.scope~`) tapping audio playing on the track.
-3. **State Badge & Transport**: Colored status badge (`IDLE`, `ARMED`, `RECORDING`, `CAPTURED`) plus `ARM` and `SYNC` buttons.
-4. **Warp Mode & Auto BPM Controls**: Select the warp mode for newly inserted clips and toggle automatic BPM matching directly from the bottom control row.
+1. **Live Input Metering & Zone Indicators**: Read-only `Input Lvl` dial (`-80.0` to `0.0 dB`) plus bar-only `Trig Zone` and `Rel Zone` proximity menus driven by `/loopbro/meter` via `loopbro_meter.js`.
+2. **Last Captured Riff Waveform**: Displays the most recently captured guitar take loaded dynamically into a Max `buffer~` / `waveform~`.
+3. **Track Audio Oscilloscope**: Real-time scrolling waveform monitor (`live.scope~`) tapping audio playing on the track.
+4. **State Badge & Transport**: Colored status badge (`IDLE`, `ARMED`, `RECORDING`, `CAPTURED`) plus `ARM` and `SYNC` buttons.
+5. **Warp Mode & Auto BPM Controls**: Select the warp mode for newly inserted clips and toggle automatic BPM matching directly from the bottom control row.
 
 ---
 
@@ -143,10 +151,10 @@ The VST3/AU plugin and M4L device communicate over bidirectional local UDP socke
 
 ### Building & Deploying the M4L Device
 
-To regenerate the `.amxd` binary and deploy both `LoopBroControl.amxd` and `loopbro_insert_clip.js`:
+To regenerate the `.amxd` binary and deploy `LoopBroControl.amxd`, `loopbro_insert_clip.js`, and `loopbro_meter.js`:
 
 ```bash
 python3 m4l/build_amxd.py
 ```
 
-Both files are automatically copied to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`.
+All three files are automatically copied to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`.
