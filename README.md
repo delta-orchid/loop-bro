@@ -1,5 +1,13 @@
 # Loop Bro
 
+![Release](https://img.shields.io/github/v/release/delta-orchid/loop-bro?style=flat-square&color=f59e0b)
+![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-000000?style=flat-square&logo=apple)
+![Formats](https://img.shields.io/badge/formats-VST3%20%7C%20AU%20%7C%20Standalone-2563eb?style=flat-square)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=cplusplus)
+![JUCE 8](https://img.shields.io/badge/JUCE-8-84cc16?style=flat-square)
+![Ableton Live](https://img.shields.io/badge/Ableton%20Live-12%2B-111827?style=flat-square&logo=abletonlive)
+![Push 3](https://img.shields.io/badge/Push%203-Native%20Banks-10b981?style=flat-square)
+
 ### Stop Tap-Dancing. Start Playing.
 
 **The hands-free, auto-triggered audio looper built for live loopers—guitarists, vocalists, synth players, bassists, and multi-instrumentalists.**
